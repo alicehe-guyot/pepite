@@ -12,6 +12,7 @@ export type GivenGift = {
   categories: string[]; // les siennes, plus celles de l'idée d'origine
   rating: Rating | null; // null : à noter
   comment: string | null;
+  toOrganize: string | null; // rappel « À organiser » (null : rien)
   recipients: { kind: "person" | "group"; id: string; name: string }[];
 };
 
@@ -20,6 +21,7 @@ type Row = {
   title: string;
   event_label: string | null;
   given_on: string | null;
+  to_organize: string | null;
   categories: string[];
   ideas: { categories: string[] } | null;
   events: { title: string; date: string; recurrence: string } | null;
@@ -33,7 +35,7 @@ export async function listGivenGifts(): Promise<GivenGift[]> {
   const { data, error } = await supabase
     .from("gifts")
     .select(
-      "id, title, event_label, given_on, categories, ideas(categories), created_at, events(title, date, recurrence), gift_feedback(rating, comment), gift_recipients(persons(id, name), groups(id, name))",
+      "id, title, event_label, given_on, to_organize, categories, ideas(categories), created_at, events(title, date, recurrence), gift_feedback(rating, comment), gift_recipients(persons(id, name), groups(id, name))",
     )
     .eq("status", "given")
     .order("created_at", { ascending: false })
@@ -49,6 +51,7 @@ export async function listGivenGifts(): Promise<GivenGift[]> {
       categories: [...new Set([...g.categories, ...(g.ideas?.categories ?? [])])],
       rating: g.gift_feedback?.rating ?? null,
       comment: g.gift_feedback?.comment ?? null,
+      toOrganize: g.to_organize,
       recipients: g.gift_recipients.flatMap((r): GivenGift["recipients"] =>
         r.persons ? [{ kind: "person", ...r.persons }] : r.groups ? [{ kind: "group", ...r.groups }] : [],
       ),
