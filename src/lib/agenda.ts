@@ -11,7 +11,7 @@ export const HORIZON_DAYS = 90;
 export const STATUS_WINDOW_DAYS = 30; // un événement entre dans la vue Statut à moins d'un mois
 
 export type Step = "to_find" | "chosen" | "ordered" | "ready" | "given" | "skipped";
-export type EventStatus = "todo" | "progress" | "ready" | "past";
+export type EventStatus = "todo" | "progress" | "ready" | "skip" | "past"; // skip : sans cadeau pour personne
 
 export const STEP_LABEL: Record<Step, string> = {
   to_find: "À trouver",
@@ -45,7 +45,8 @@ export type AgendaEvent = {
   date: Date; // occurrence affichée
   daysLeft: number; // négatif si passé
   persons: EventPerson[];
-  found: number; // personnes prêtes (cadeau prêt ou offert)
+  found: number; // personnes prêtes (cadeau prêt ou offert), hors « Pas de cadeau »
+  counted: number; // personnes à qui on offre (toutes sauf « Pas de cadeau »)
   status: EventStatus;
   auto: EventStatus; // statut calculé, avant un éventuel déplacement à la main
 };
@@ -143,12 +144,15 @@ function personStep(personId: string, groupIds: string[], gifts: EventGift[]): {
   return { step: gift ? STEP_OF[gift.status] : "to_find", gift };
 }
 
-// Prête : cadeau prêt ou offert, ou décision de ne rien offrir. Il n'y a plus rien à faire pour elle.
-export const isDone = (s: Step) => s === "ready" || s === "given" || s === "skipped";
+const isDone = (s: Step) => s === "ready" || s === "given";
 
+// Les personnes « Pas de cadeau » ne comptent pas (retour d'Alice : Andrea, gardée pour penser à lui
+// souhaiter, ne doit pas rendre l'événement « Prêt »). Sans cadeau : personne à qui offrir.
 // Pas commencé : rien de choisi. En cours : au moins un cadeau, pas tous prêts. Prêt : tous prêts ou offerts.
-export function eventStatus(steps: Step[], daysLeft: number): EventStatus {
+export function eventStatus(all: Step[], daysLeft: number): EventStatus {
   if (daysLeft < 0) return "past";
+  const steps = all.filter((s) => s !== "skipped");
+  if (all.length && !steps.length) return "skip";
   if (steps.length && steps.every(isDone)) return "ready";
   if (steps.some((s) => s !== "to_find")) return "progress";
   return "todo";
@@ -208,7 +212,7 @@ function toAgendaEvent(e: EventRow, date: Date, today: Date, groupsOf: Map<strin
     daysLeft,
   );
   // Déplacé à la main (#39) : vaut pour cette occurrence seulement, et jamais pour un événement passé.
-  const status = auto !== "past" && e.status_override && e.status_override_on === iso ? e.status_override : auto;
+  const status = auto !== "past" && auto !== "skip" && e.status_override && e.status_override_on === iso ? e.status_override : auto;
   return {
     id: e.id,
     title: occurrenceTitle(e, date),
@@ -216,6 +220,7 @@ function toAgendaEvent(e: EventRow, date: Date, today: Date, groupsOf: Map<strin
     daysLeft,
     persons,
     found: persons.filter((p) => isDone(p.step)).length,
+    counted: persons.filter((p) => p.step !== "skipped").length,
     status,
     auto,
   };
