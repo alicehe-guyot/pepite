@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/BackLink";
-import { getEvent, type EventPerson } from "@/lib/agenda";
+import { getEvent, STEP_LABEL, type EventPerson, type Step } from "@/lib/agenda";
 import { listGroups } from "@/lib/groups";
 import { ideasFor, listIdeas } from "@/lib/ideas";
 import { listPersons } from "@/lib/persons";
@@ -21,9 +21,13 @@ const FILTERS: { key: string; label: string; keep: (p: EventPerson) => boolean }
   { key: "prets", label: "Prêts", keep: (p) => p.step === "ready" || p.step === "given" },
 ];
 
-export default async function EventPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ filtre?: string }> }) {
+// Vue Colonnes : une colonne par étape, pour voir d'un coup où en est chacun.
+const COLUMNS: Step[] = ["to_find", "chosen", "ordered", "ready", "given"];
+const COLUMN_BG: Record<Step, string> = { to_find: "bg-todo", chosen: "bg-progress", ordered: "bg-progress", ready: "bg-ready", given: "bg-ready" };
+
+export default async function EventPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ filtre?: string; vue?: string }> }) {
   const { id } = await params;
-  const { filtre = "" } = await searchParams;
+  const { filtre = "", vue } = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [event, ideas, groups, people] = await Promise.all([getEvent(id), listIdeas(), listGroups(), listPersons()]);
   if (!event) notFound();
@@ -34,6 +38,16 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   const filter = FILTERS.find((f) => f.key === filtre) ?? FILTERS[0];
   const shown = event.persons.filter(filter.keep);
   const s = STATUS[event.status];
+  const columns = !single && vue === "colonnes";
+  const flow = (p: EventPerson) => {
+    const myGroups = groups.filter((g) => g.members.some((m) => m.id === p.id)).map((g) => g.id);
+    const candidates = ideasFor(ideas, p.id, myGroups)
+      .filter((i) => !i.given)
+      .map((i) => ({ id: i.id, title: i.title, note: i.note }));
+    return <PersonFlow key={p.id} eventId={event.id} person={p} candidates={candidates} defaultOpen={single} />;
+  };
+  const tab = (active: boolean) =>
+    `flex h-11 flex-1 items-center justify-center rounded-xl text-[15px] font-semibold ${active ? "bg-bg text-accent shadow-sm" : "text-muted"}`;
 
   return (
     <div className="flex flex-col gap-5">
@@ -56,32 +70,56 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       </div>
 
       {!single && event.persons.length > 0 && (
-        <ul aria-label="Filtres" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
-          {FILTERS.map((f) => (
-            <li key={f.key || "tous"} className="shrink-0">
-              <Link
-                href={f.key ? `/agenda/${event.id}?filtre=${f.key}` : `/agenda/${event.id}`}
-                replace
-                scroll={false}
-                aria-current={f === filter ? "true" : undefined}
-                className={`flex h-11 items-center whitespace-nowrap rounded-full px-4 text-[15px] font-semibold ${f === filter ? "bg-accent text-white" : "bg-surface"}`}
-              >
-                {f.label} <span className="ml-1.5 opacity-70">{event.persons.filter(f.keep).length}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <nav aria-label="Vues de l'événement" className="hidden max-w-xs gap-1 rounded-2xl bg-surface p-1 lg:flex">
+          <Link href={`/agenda/${event.id}`} replace scroll={false} aria-current={!columns ? "page" : undefined} className={tab(!columns)}>
+            Liste
+          </Link>
+          <Link href={`/agenda/${event.id}?vue=colonnes`} replace scroll={false} aria-current={columns ? "page" : undefined} className={tab(columns)}>
+            Colonnes
+          </Link>
+        </nav>
       )}
 
-      <ul className="grid gap-2 md:grid-cols-2">
-        {shown.map((p) => {
-          const myGroups = groups.filter((g) => g.members.some((m) => m.id === p.id)).map((g) => g.id);
-          const candidates = ideasFor(ideas, p.id, myGroups)
-            .filter((i) => !i.given)
-            .map((i) => ({ id: i.id, title: i.title, note: i.note }));
-          return <PersonFlow key={p.id} eventId={event.id} person={p} candidates={candidates} defaultOpen={single} />;
-        })}
-      </ul>
+      {/* Colonnes : sur ordinateur seulement (demande d'Alice). L'iPhone garde la liste et ses filtres. */}
+      {columns && (
+        <div className="hidden grid-cols-5 gap-3 lg:grid">
+          {COLUMNS.map((step) => {
+            const list = event.persons.filter((p) => p.step === step);
+            return (
+              <section key={step} className="flex flex-col gap-2">
+                <h2 className="text-[15px] font-bold">
+                  {STEP_LABEL[step]} <span className="font-semibold text-muted">{list.length}</span>
+                </h2>
+                {list.length ? (
+                  <ul className="flex flex-col gap-2">{list.map(flow)}</ul>
+                ) : (
+                  <p className={`rounded-2xl px-3 py-3 text-[14px] text-muted ${COLUMN_BG[step]}`}>Aucun</p>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+      <div className={`flex flex-col gap-5 ${columns ? "lg:hidden" : ""}`}>
+          {!single && event.persons.length > 0 && (
+            <ul aria-label="Filtres" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+              {FILTERS.map((f) => (
+                <li key={f.key || "tous"} className="shrink-0">
+                  <Link
+                    href={f.key ? `/agenda/${event.id}?filtre=${f.key}` : `/agenda/${event.id}`}
+                    replace
+                    scroll={false}
+                    aria-current={f === filter ? "true" : undefined}
+                    className={`flex h-11 items-center whitespace-nowrap rounded-full px-4 text-[15px] font-semibold ${f === filter ? "bg-accent text-white" : "bg-surface"}`}
+                  >
+                    {f.label} <span className="ml-1.5 opacity-70">{event.persons.filter(f.keep).length}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ul className="grid gap-2 md:grid-cols-2">{shown.map(flow)}</ul>
+      </div>
 
       <AddPerson eventId={event.id} suggestions={suggestions} />
     </div>
