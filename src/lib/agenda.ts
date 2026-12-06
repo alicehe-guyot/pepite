@@ -234,13 +234,23 @@ export async function getStatusBoard(): Promise<AgendaEvent[]> {
   return eventsBetween(new Date(today.getTime() - STATUS_WINDOW_DAYS * DAY), new Date(today.getTime() + STATUS_WINDOW_DAYS * DAY));
 }
 
-// Vue d'un événement : sa prochaine occurrence (ou sa date, s'il est ponctuel).
+// Dernière occurrence passée d'un événement annuel (avant aujourd'hui).
+function previousOccurrence(e: Pick<EventRow, "type" | "date">, today: Date): Date {
+  const d = dateIn(e, today.getUTCFullYear());
+  return d < today ? d : dateIn(e, today.getUTCFullYear() - 1);
+}
+
+// Vue d'un événement : sa prochaine occurrence (ou sa date, s'il est ponctuel). Un événement annuel
+// passé depuis moins d'un mois reste sur l'occurrence passée : on peut encore y retenir un cadeau ou
+// le passer à Offert (un anniversaire d'il y a 8 jours ne doit pas sauter à l'an prochain).
 export async function getEvent(id: string): Promise<AgendaEvent | null> {
   const today = parisToday();
   const { events, groupsOf } = await load(id);
   const e = events[0];
   if (!e) return null;
-  return toAgendaEvent(e, nextOccurrence(e, today), today, groupsOf);
+  const prev = e.recurrence === "yearly" ? previousOccurrence(e, today) : null;
+  const recent = prev && today.getTime() - prev.getTime() <= STATUS_WINDOW_DAYS * DAY;
+  return toAgendaEvent(e, recent ? prev : nextOccurrence(e, today), today, groupsOf);
 }
 
 // « À organiser » : cadeaux dont il reste quelque chose à faire, même une fois l'événement passé.
