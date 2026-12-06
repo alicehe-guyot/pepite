@@ -62,19 +62,23 @@ export function EventRow({ event }: { event: AgendaEvent }) {
   );
 }
 
-export function ViewTabs({ view }: { view: "prochains" | "mois" | "statut" }) {
+export type AgendaView = "prochains" | "mois" | "statut" | "organiser";
+
+export function ViewTabs({ view, toOrganize }: { view: AgendaView; toOrganize: number }) {
   const tab = (active: boolean) =>
-    `flex h-11 flex-1 items-center justify-center rounded-xl text-[15px] font-semibold ${active ? "bg-bg text-accent shadow-sm" : "text-muted"}`;
+    `flex h-11 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 text-[14px] md:flex-1 font-semibold md:text-[15px] ${active ? "bg-bg text-accent shadow-sm" : "text-muted"}`;
   const views = [
     { key: "prochains", label: "Prochains", href: "/agenda" },
     { key: "mois", label: "Mois", href: "/agenda?vue=mois" },
     { key: "statut", label: "Statut", href: "/agenda?vue=statut" },
+    { key: "organiser", label: "À organiser", href: "/agenda?vue=organiser" },
   ] as const;
   return (
-    <nav aria-label="Vues de l'agenda" className="flex gap-1 rounded-2xl bg-surface p-1 md:max-w-md">
+    <nav aria-label="Vues de l'agenda" className="flex gap-1 rounded-2xl bg-surface p-1 md:max-w-xl">
       {views.map((v) => (
         <Link key={v.key} href={v.href} aria-current={view === v.key ? "page" : undefined} className={tab(view === v.key)}>
           {v.label}
+          {v.key === "organiser" && toOrganize > 0 && <span className="text-[12px] opacity-70">{toOrganize}</span>}
         </Link>
       ))}
     </nav>

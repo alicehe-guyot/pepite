@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/PageTitle";
-import { eventsBetween, getAgenda, getLater, getStatusBoard, listToOrganize, parisToday, type AgendaEvent } from "@/lib/agenda";
+import { eventsBetween, getAgenda, getLater, getStatusBoard, listToOrganize, parisToday, type AgendaEvent, type ToOrganize } from "@/lib/agenda";
 import { OrganizeDone } from "./Organize";
-import { Dot, EventRow, Legend, ORDER, STATUS, ViewTabs } from "./ui";
+import { Dot, EventRow, Legend, ORDER, STATUS, ViewTabs, type AgendaView } from "./ui";
 
 const monthTitle = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
 const WEEKDAYS = ["L", "M", "M", "J", "V", "S", "D"];
@@ -159,47 +159,43 @@ async function StatusView() {
   );
 }
 
-// Cadeaux prêts ou offerts dont il reste quelque chose à faire (caler la date d'une soirée…).
-// Discret, sous le calendrier : une ligne par cadeau (retour d'Alice : trop grand en haut).
-async function ToOrganize() {
-  const gifts = await listToOrganize();
-  if (!gifts.length) return null;
+// Vue À organiser : cadeaux prêts ou offerts dont il reste quelque chose à faire (caler la date
+// d'une soirée…). Une vue à part plutôt que sous chaque vue (retour d'Alice). Une ligne par cadeau.
+function OrganizeView({ gifts }: { gifts: ToOrganize[] }) {
+  if (!gifts.length) return <p className="text-muted">Rien à organiser</p>;
   return (
-    <section className="flex flex-col gap-1.5 md:max-w-xl">
-      <h2 className="text-[15px] font-bold">
-        À organiser <span className="font-semibold text-muted">{gifts.length}</span>
-      </h2>
-      <ul className="flex flex-col gap-1.5">
-        {gifts.map((g) => (
-          <li key={g.id} className="flex items-center gap-2 rounded-xl bg-surface py-1 pl-3">
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-[15px] font-semibold">{g.title}</span>
-              <span className="truncate text-[13px] text-muted">{[g.what, g.recipients.join(", "), g.event].filter(Boolean).join(", ")}</span>
-            </span>
-            <OrganizeDone giftId={g.id} label={g.title} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul className="flex flex-col gap-1.5 md:max-w-xl">
+      {gifts.map((g) => (
+        <li key={g.id} className="flex items-center gap-2 rounded-xl bg-surface py-1 pl-3">
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[15px] font-semibold">{g.title}</span>
+            <span className="text-[13px] text-muted">{[g.what, g.recipients.join(", "), g.event].filter(Boolean).join(", ")}</span>
+          </span>
+          <OrganizeDone giftId={g.id} label={g.title} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export default async function AgendaPage({ searchParams }: { searchParams: Promise<{ vue?: string; mois?: string }> }) {
   const { vue, mois } = await searchParams;
-  const view = vue === "mois" || vue === "statut" ? vue : "prochains";
+  const view: AgendaView = vue === "mois" || vue === "statut" || vue === "organiser" ? vue : "prochains";
+  const toOrganize = await listToOrganize();
 
   return (
     <div className="flex flex-col gap-4">
       <PageTitle icon="agenda">Agenda</PageTitle>
-      <ViewTabs view={view} />
+      <ViewTabs view={view} toOrganize={toOrganize.length} />
       {view === "mois" ? (
         <MonthView month={mois} />
       ) : view === "statut" ? (
         <StatusView />
+      ) : view === "organiser" ? (
+        <OrganizeView gifts={toOrganize} />
       ) : (
         <UpcomingView />
       )}
-      <ToOrganize />
     </div>
   );
 }
