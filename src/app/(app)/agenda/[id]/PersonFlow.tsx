@@ -24,11 +24,13 @@ export function PersonFlow({
   person,
   candidates,
   defaultOpen,
+  draggable = false,
 }: {
   eventId: string;
   person: { id: string; slug: string; name: string; step: Step; gift: EventGift | null };
   candidates: Candidate[];
   defaultOpen: boolean;
+  draggable?: boolean; // vue Colonnes : la carte se glisse vers une autre étape
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [pending, start] = useTransition();
@@ -41,7 +43,15 @@ export function PersonFlow({
   const { step, gift } = person;
 
   return (
-    <li className={`flex flex-col rounded-2xl ${BG[step]}`}>
+    <li
+      draggable={draggable && gift !== null}
+      onDragStart={(e) => {
+        if (!gift) return;
+        e.dataTransfer.setData("application/x-pepite-gift", JSON.stringify({ id: gift.id, from: step }));
+        e.dataTransfer.effectAllowed = "move";
+      }}
+      className={`flex flex-col rounded-2xl ${BG[step]} ${draggable && gift ? "cursor-grab active:cursor-grabbing" : ""}`}
+    >
       <div className="flex items-center">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-left">
           <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${DOT[step]}`} />
@@ -57,6 +67,7 @@ export function PersonFlow({
                 </span>
               )}
               {gift ? gift.title : candidates.length ? `${candidates.length} ${candidates.length > 1 ? "idées" : "idée"}` : "Aucune idée"}
+              {gift?.toOrganize != null && <span className="ml-2 rounded-full bg-bg px-2 py-0.5 text-[12px] font-semibold text-ink">À organiser</span>}
             </span>
           </span>
         </button>
