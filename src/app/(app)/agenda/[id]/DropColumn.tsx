@@ -5,12 +5,13 @@ import type { Step } from "@/lib/agenda";
 import { moveGift } from "../actions";
 
 // Une colonne de la vue Colonnes : on y dépose une carte pour passer le cadeau à cette étape.
-// « À trouver » ne reçoit rien : retirer un cadeau passe par « Changer d'avis ».
+// « À trouver » ne reçoit rien : retirer un cadeau passe par « Changer d'avis ». « Pas de cadeau » non plus :
+// ça se décide sur une personne sans cadeau.
 export function DropColumn({ step, children }: { step: Step; children: ReactNode }) {
   const [over, setOver] = useState(false);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const target = step === "to_find" ? null : step;
+  const target = step === "to_find" || step === "skipped" ? null : step;
 
   return (
     <section

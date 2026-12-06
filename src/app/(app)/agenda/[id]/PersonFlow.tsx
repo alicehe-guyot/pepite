@@ -6,11 +6,11 @@ import type { EventGift, Step } from "@/lib/agenda";
 import { Lock } from "@/components/Lock";
 import { RatingPicker } from "../../carnet/offerts/RatingPicker";
 import { Organize } from "../Organize";
-import { chooseIdea, chooseNew, dropGift, giveGift, removePerson, setGiftSecret, setGiftStep } from "../actions";
+import { chooseIdea, chooseNew, dropGift, giveGift, removePerson, setGiftSecret, setGiftStep, setSkipped } from "../actions";
 
-const LABEL: Record<Step, string> = { to_find: "À trouver", chosen: "Choisi", ordered: "Acheté", ready: "Prêt", given: "Offert" };
-const BG: Record<Step, string> = { to_find: "bg-todo", chosen: "bg-progress", ordered: "bg-progress", ready: "bg-ready", given: "bg-ready" };
-const DOT: Record<Step, string> = { to_find: "bg-todo-dot", chosen: "bg-progress-dot", ordered: "bg-progress-dot", ready: "bg-ready-dot", given: "bg-ready-dot" };
+const LABEL: Record<Step, string> = { to_find: "À trouver", chosen: "Choisi", ordered: "Acheté", ready: "Prêt", given: "Offert", skipped: "Pas de cadeau" };
+const BG: Record<Step, string> = { to_find: "bg-todo", chosen: "bg-progress", ordered: "bg-progress", ready: "bg-ready", given: "bg-ready", skipped: "bg-past" };
+const DOT: Record<Step, string> = { to_find: "bg-todo-dot", chosen: "bg-progress-dot", ordered: "bg-progress-dot", ready: "bg-ready-dot", given: "bg-ready-dot", skipped: "bg-past-dot" };
 const STEPS: Step[] = ["chosen", "ordered", "ready", "given"];
 
 const primary = "h-11 rounded-xl bg-accent px-4 text-[15px] font-semibold text-white disabled:opacity-60";
@@ -21,12 +21,14 @@ type Candidate = { id: string; title: string; note: string | null };
 // Une personne dans un événement : son étape, et ce qu'il y a à faire pour passer à la suivante (#40).
 export function PersonFlow({
   eventId,
+  occurrence,
   person,
   candidates,
   defaultOpen,
   draggable = false,
 }: {
   eventId: string;
+  occurrence: string; // date de l'occurrence affichée (AAAA-MM-JJ), pour « Pas de cadeau »
   person: { id: string; slug: string; name: string; step: Step; gift: EventGift | null };
   candidates: Candidate[];
   defaultOpen: boolean;
@@ -151,6 +153,13 @@ export function PersonFlow({
                 </button>
               )}
             </>
+          ) : step === "skipped" ? (
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[15px] text-muted">Rien à offrir cette fois</p>
+              <button type="button" disabled={pending} onClick={() => run(() => setSkipped(eventId, person.id, null))} className="h-11 shrink-0 rounded-xl bg-surface px-4 text-[15px] font-semibold text-accent disabled:opacity-60">
+                Annuler
+              </button>
+            </div>
           ) : (
             <>
               {candidates.length > 0 && (
@@ -186,9 +195,14 @@ export function PersonFlow({
                 </label>
               </form>
               {newMessage && <span className="text-[14px] font-semibold text-accent">{newMessage}</span>}
-              <Link href={`/carnet/${person.slug}`} className="flex min-h-11 w-fit items-center text-[15px] font-semibold text-accent">
-                Fiche et brief Instinct
-              </Link>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Link href={`/carnet/${person.slug}`} className="flex min-h-11 w-fit items-center text-[15px] font-semibold text-accent">
+                  Fiche et brief Instinct
+                </Link>
+                <button type="button" disabled={pending} onClick={() => run(() => setSkipped(eventId, person.id, occurrence))} className={quiet}>
+                  Pas de cadeau
+                </button>
+              </div>
             </>
           )}
           {error && <span className="text-[14px] font-semibold text-accent">{error}</span>}

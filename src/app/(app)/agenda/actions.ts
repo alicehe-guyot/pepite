@@ -129,6 +129,15 @@ export async function setEventStatus(eventId: string, occurrence: string, status
 }
 
 // Retire une personne de l'événement (sa fiche est gardée).
+// « Pas de cadeau » pour cette occurrence (null : on annule, la personne repart à « À trouver »).
+export async function setSkipped(eventId: string, personId: string, occurrence: string | null): Promise<string | null> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("event_persons").update({ skipped_on: occurrence }).eq("event_id", eventId).eq("person_id", personId);
+  if (error) return "Enregistrement impossible";
+  refresh();
+  return null;
+}
+
 export async function removePerson(eventId: string, personId: string): Promise<void> {
   const supabase = await createClient();
   await supabase.from("event_persons").delete().eq("event_id", eventId).eq("person_id", personId);
