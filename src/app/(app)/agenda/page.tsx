@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/PageTitle";
-import { eventsBetween, getAgenda, getStatusBoard, parisToday, type AgendaEvent } from "@/lib/agenda";
+import { eventsBetween, getAgenda, getStatusBoard, listToOrganize, parisToday, type AgendaEvent } from "@/lib/agenda";
+import { Organize } from "./Organize";
 import { Dot, EventRow, Legend, ORDER, STATUS, ViewTabs } from "./ui";
 import { StatusSelect } from "./StatusSelect";
 
@@ -134,6 +135,30 @@ async function StatusView() {
   );
 }
 
+// Cadeaux offerts ou prêts dont il reste quelque chose à faire (caler la date d'une soirée…).
+async function ToOrganize() {
+  const gifts = await listToOrganize();
+  if (!gifts.length) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-[15px] font-bold">
+        À organiser <span className="font-semibold text-muted">{gifts.length}</span>
+      </h2>
+      <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+        {gifts.map((g) => (
+          <li key={g.id} className="flex flex-col gap-2 rounded-2xl bg-progress p-3">
+            <p className="flex flex-col">
+              <span className="text-[16px] font-semibold">{g.title}</span>
+              <span className="text-[14px] text-muted">{[g.recipients.join(", "), g.event].filter(Boolean).join(", ")}</span>
+            </p>
+            <Organize giftId={g.id} what={g.what} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default async function AgendaPage({ searchParams }: { searchParams: Promise<{ vue?: string; mois?: string }> }) {
   const { vue, mois } = await searchParams;
   const view = vue === "mois" || vue === "statut" ? vue : "prochains";
@@ -141,6 +166,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   return (
     <div className="flex flex-col gap-4">
       <PageTitle>Agenda</PageTitle>
+      <ToOrganize />
       <ViewTabs view={view} />
       {view === "mois" ? (
         <MonthView month={mois} />

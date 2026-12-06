@@ -5,6 +5,7 @@ import { useActionState, useState, useTransition } from "react";
 import type { EventGift, Step } from "@/lib/agenda";
 import { Lock } from "@/components/Lock";
 import { RatingPicker } from "../../carnet/offerts/RatingPicker";
+import { Organize } from "../Organize";
 import { chooseIdea, chooseNew, dropGift, giveGift, removePerson, setGiftSecret, setGiftStep } from "../actions";
 
 const LABEL: Record<Step, string> = { to_find: "À trouver", chosen: "Choisi", ordered: "Acheté", ready: "Prêt", given: "Offert" };
@@ -92,6 +93,7 @@ export function PersonFlow({
                 )}
               </div>
               {step === "ordered" && gift.needsPickup && <p className="text-[14px]">À récupérer{gift.pickupPlace ? ` : ${gift.pickupPlace}` : ""}</p>}
+              <Organize giftId={gift.id} what={gift.toOrganize} />
 
               {step === "chosen" &&
                 (buying ? (
