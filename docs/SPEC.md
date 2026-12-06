@@ -566,6 +566,7 @@ Instinct n'a **pas besoin d'écrire** dans Pépite en V1 : le raccourci de parta
 | 2026-12-06 | Brief aéré : une rubrique par paragraphe (occasion, budget et tailles ; Portrait ; A marché ; Pas marché ; Déjà en tête ; Mes principes ; consigne), une info par ligne avec un tiret | Demande d'Alice : le brief était trop compact pour être relu et retouché avant de le coller dans ChatGPT ou Instinct |
 | 2026-12-06 | Vue Colonnes : on glisse une carte vers une autre étape, quitte à en sauter (Choisi → Prêt). Vers Offert, comme le bouton, sans note ; « À trouver » ne reçoit rien (retirer passe par « Changer d'avis »). La pastille « À organiser » se voit sur la carte repliée | Demande d'Alice : bouger les cartes soi-même, par exemple passer à Prêt un cadeau à organiser ensuite |
 | 2026-12-06 | « À organiser » se pose aussi depuis un cadeau déjà offert (Carnet > Offerts et « Déjà offert » sur la fiche), pour les cadeaux d'événements passés | Demande d'Alice : le cadeau Ceramicafé de May, déjà offert, n'était plus atteignable depuis l'Agenda |
+| 2026-12-06 | Fiche d'un événement annuel passé depuis moins d'un mois : elle reste sur l'occurrence passée (au lieu de sauter à l'an prochain), pour retenir un cadeau ou le passer à Offert après coup | Bug signalé par Alice : « Retenir » Céramicafé sur l'anniversaire de May (28 nov.) ne faisait rien, le cadeau partait sur l'occurrence 2027 qui l'ignorait |
 
 ---
 
