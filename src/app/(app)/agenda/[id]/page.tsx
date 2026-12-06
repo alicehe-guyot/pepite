@@ -24,7 +24,7 @@ const FILTERS: { key: string; label: string; keep: (p: EventPerson) => boolean }
 ];
 
 // Vue Colonnes : une colonne par étape, pour voir d'un coup où en est chacun. On y glisse les cartes.
-const COLUMNS: Step[] = ["to_find", "chosen", "ordered", "ready", "given", "skipped"];
+const COLUMNS: Step[] = ["to_find", "chosen", "ordered", "ready", "given"];
 const COLUMN_BG: Record<Step, string> = { to_find: "bg-todo", chosen: "bg-progress", ordered: "bg-progress", ready: "bg-ready", given: "bg-ready", skipped: "bg-past" };
 
 export default async function EventPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ filtre?: string; vue?: string }> }) {
@@ -64,7 +64,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           {s.label}
           {!single && (
             <span className="text-muted">
-              {event.found}/{event.persons.length} prêts
+              {event.found}/{event.counted} prêts
             </span>
           )}
         </p>
@@ -84,7 +84,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
 
       {/* Colonnes : sur ordinateur seulement (demande d'Alice). L'iPhone garde la liste et ses filtres. */}
       {columns && (
-        <div className="hidden grid-cols-6 gap-3 lg:grid">
+        <div className="hidden grid-cols-5 gap-3 lg:grid">
           {COLUMNS.map((step) => {
             const list = event.persons.filter((p) => p.step === step);
             return (
@@ -100,6 +100,12 @@ export default async function EventPage({ params, searchParams }: { params: Prom
               </DropColumn>
             );
           })}
+          {event.persons.some((p) => p.step === "skipped") && (
+            <p className="col-span-5 text-[14px] text-muted">
+              <span className="font-semibold text-ink">Pas de cadeau :</span>{" "}
+              {event.persons.filter((p) => p.step === "skipped").map((p) => p.name).join(", ")}
+            </p>
+          )}
         </div>
       )}
       <div className={`flex flex-col gap-5 ${columns ? "lg:hidden" : ""}`}>

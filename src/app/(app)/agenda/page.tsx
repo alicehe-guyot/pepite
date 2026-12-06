@@ -134,7 +134,8 @@ async function StatusView() {
     // Ordinateur : 4 colonnes côte à côte.
     <div className="flex flex-col gap-5 md:grid md:grid-cols-4 md:gap-3">
       {ORDER.map((k) => {
-        const list = events.filter((e) => e.status === k);
+        // Sans cadeau : rien à faire non plus, rangé avec Prêt (mais affiché en gris « Sans cadeau »).
+        const list = events.filter((e) => e.status === k || (k === "ready" && e.status === "skip"));
         if (k === "past") list.reverse();
         return (
           <section key={k} className="flex flex-col gap-2">

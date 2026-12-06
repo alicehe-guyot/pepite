@@ -571,6 +571,7 @@ Instinct n'a **pas besoin d'écrire** dans Pépite en V1 : le raccourci de parta
 | 2026-12-06 | Retours visuels : titre d'onglet avec l'icône du menu (calendrier, carnet) ; vue Prochains suivie de « Plus tard » (6 événements suivants, une ligne chacun) ; liste d'un événement sur une colonne ; cartes resserrées dans la vue Colonnes (sans étape ni croix, texte sur deux lignes) ; titres d'idée longs coupés | Retours en vrac d'Alice du 6 déc. |
 | 2026-12-06 | Statut forcé à la main : plus de menu « Auto (…) ». Sur la fiche événement, « Changer le statut » propose Pas commencé, En cours, Prêt ; un statut forcé affiche « Mis à la main, selon les cadeaux : … » et « Annuler ». Le menu disparaît de la vue Statut | Retour d'Alice : « Auto (En cours) » n'était pas compris |
 | 2026-12-06 | « À organiser » devient une 4e vue de l'Agenda (Prochains, Mois, Statut, À organiser, avec le nombre), au lieu d'une liste sous chaque vue. Pas d'onglet principal en plus (§3) | Retour d'Alice : « À organiser » traînait partout |
+| 2026-12-06 | « Pas de cadeau » ne compte plus comme prêt : ces personnes sortent du compte x/y et du calcul du statut. Un événement où personne ne reçoit de cadeau affiche « Sans cadeau » en gris (rangé avec Prêt dans la vue Statut). La 6e colonne disparaît, remplacée par une ligne « Pas de cadeau : … » sous les colonnes | Retour d'Alice : l'anniversaire d'Andrea, gardé pour lui souhaiter, ne doit pas être « Prêt » ; la 6e colonne écrasait les cartes |
 
 ---
 

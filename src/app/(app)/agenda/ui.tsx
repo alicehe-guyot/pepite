@@ -6,6 +6,7 @@ export const STATUS: Record<EventStatus, { label: string; bg: string; dot: strin
   todo: { label: "Pas commencé", bg: "bg-todo", dot: "bg-todo-dot" },
   progress: { label: "En cours", bg: "bg-progress", dot: "bg-progress-dot" },
   ready: { label: "Prêt", bg: "bg-ready", dot: "bg-ready-dot" },
+  skip: { label: "Sans cadeau", bg: "bg-past", dot: "bg-past-dot" },
   past: { label: "Passé", bg: "bg-past", dot: "bg-past-dot" },
 };
 export const ORDER: EventStatus[] = ["todo", "progress", "ready", "past"];
@@ -26,8 +27,8 @@ export function Dot({ status }: { status: EventStatus }) {
 
 // Une ligne par événement, fond selon le statut.
 export function EventRow({ event }: { event: AgendaEvent }) {
-  const many = event.persons.length > 1;
-  const progress = event.persons.length ? event.found / event.persons.length : 0;
+  const many = event.counted > 1;
+  const progress = event.counted ? event.found / event.counted : 0;
   const s = STATUS[event.status];
 
   return (
@@ -51,7 +52,7 @@ export function EventRow({ event }: { event: AgendaEvent }) {
                   <div className={`h-full rounded ${s.dot}`} style={{ width: `${progress * 100}%` }} />
                 </div>
                 <span className="text-[13px] font-semibold tabular-nums">
-                  {event.found}/{event.persons.length}
+                  {event.found}/{event.counted}
                 </span>
               </>
             )}

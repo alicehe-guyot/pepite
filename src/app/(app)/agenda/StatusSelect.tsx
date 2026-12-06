@@ -13,7 +13,7 @@ type Manual = keyof typeof LABEL;
 export function StatusSelect({ eventId, occurrence, status, auto }: { eventId: string; occurrence: string; status: EventStatus; auto: EventStatus }) {
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
-  if (auto === "past") return null;
+  if (auto === "past" || auto === "skip") return null;
   const manual = status !== auto;
   const set = (v: Manual | null) =>
     start(async () => {
