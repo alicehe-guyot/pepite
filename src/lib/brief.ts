@@ -38,22 +38,27 @@ export function buildBrief(
 ): string {
   const a = age(person);
   const head = [person.name, a !== null ? (a < 1 ? "bébé" : `${a} ans`) : null, person.city].filter(Boolean).join(", ");
-  const lines = [`Idée cadeau pour ${head}.`];
-  if (opts.event) lines.push(`Occasion : ${opts.event.title}, le ${dateFormat.format(opts.event.date)}.`);
-  if (person.budget_max) lines.push(`Budget : jusqu'à ${person.budget_max} €.`);
-  if (person.sizes) lines.push(`Tailles : ${clean(person.sizes)}.`);
-  // Les notes contiennent tout le portrait (#64), une info par ligne.
-  if (person.description) lines.push(...person.description.split("\n").map(clean).filter(Boolean).map((l) => `${l}.`));
+  // Aéré pour être relu et retouché avant envoi : une rubrique par paragraphe, une info par ligne.
+  const list = (title: string, items: string[]) => (items.length ? `${title} :\n${items.map((i) => `- ${i}`).join("\n")}` : null);
+  const facts = [
+    opts.event ? `Occasion : ${opts.event.title}, le ${dateFormat.format(opts.event.date)}` : null,
+    person.budget_max ? `Budget : jusqu'à ${person.budget_max} €` : null,
+    person.sizes ? `Tailles : ${clean(person.sizes)}` : null,
+  ].filter(Boolean);
   const worked = opts.gifts.filter((g) => g.rating === "wow" || g.rating === "worked");
   const missed = opts.gifts.filter((g) => g.rating === "miss");
-  if (worked.length) lines.push(`A marché : ${worked.map((g) => g.title + (g.rating === "wow" ? " (effet wow)" : "")).join(", ")}.`);
-  if (missed.length) lines.push(`Pas marché : ${missed.map((g) => g.title + (g.comment ? ` (${clean(g.comment)})` : "")).join(", ")}.`);
-  if (opts.ideas.length) lines.push(`Déjà en tête : ${opts.ideas.map((i) => i.title + (i.note ? ` (${clean(i.note)})` : "")).join(", ")}.`);
-  if (opts.principles) lines.push(`Mes principes : ${opts.principles.split("\n").map(clean).filter(Boolean).join(" ; ")}.`);
-  lines.push(
+  const blocks = [
+    `Idée cadeau pour ${head}`,
+    facts.join("\n") || null,
+    // Les notes contiennent tout le portrait (#64), une info par ligne.
+    list("Portrait", (person.description ?? "").split("\n").map(clean).filter(Boolean)),
+    list("A marché", worked.map((g) => g.title + (g.rating === "wow" ? " (effet wow)" : ""))),
+    list("Pas marché", missed.map((g) => g.title + (g.comment ? ` (${clean(g.comment)})` : ""))),
+    list("Déjà en tête", opts.ideas.map((i) => i.title + (i.note ? ` (${clean(i.note)})` : ""))),
+    list("Mes principes", (opts.principles ?? "").split("\n").map(clean).filter(Boolean)),
     opts.ideas.length
       ? "Dis-moi ce que tu penses de mes idées, puis propose 5 autres idées précises avec lien, prix et pourquoi ça lui irait."
       : "Propose 5 idées précises avec lien, prix et pourquoi ça lui irait.",
-  );
-  return lines.join("\n");
+  ];
+  return blocks.filter(Boolean).join("\n\n");
 }
