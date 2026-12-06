@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 export const HORIZON_DAYS = 90;
 export const STATUS_WINDOW_DAYS = 30; // un événement entre dans la vue Statut à moins d'un mois
 
-export type Step = "to_find" | "chosen" | "ordered" | "ready" | "given";
+export type Step = "to_find" | "chosen" | "ordered" | "ready" | "given" | "skipped";
 export type EventStatus = "todo" | "progress" | "ready" | "past";
 
 export const STEP_LABEL: Record<Step, string> = {
@@ -19,6 +19,7 @@ export const STEP_LABEL: Record<Step, string> = {
   ordered: "Acheté",
   ready: "Prêt",
   given: "Offert",
+  skipped: "Pas de cadeau",
 };
 
 type GiftStatus = "chosen" | "to_plan" | "ordered" | "ready" | "given";
@@ -58,7 +59,7 @@ type EventRow = {
   reference_year: number | null;
   status_override: "todo" | "progress" | "ready" | null;
   status_override_on: string | null;
-  event_persons: { persons: { id: string; slug: string; name: string } | null }[];
+  event_persons: { skipped_on: string | null; persons: { id: string; slug: string; name: string } | null }[];
   gifts: {
     id: string;
     title: string;
@@ -142,10 +143,13 @@ function personStep(personId: string, groupIds: string[], gifts: EventGift[]): {
   return { step: gift ? STEP_OF[gift.status] : "to_find", gift };
 }
 
+// Prête : cadeau prêt ou offert, ou décision de ne rien offrir. Il n'y a plus rien à faire pour elle.
+export const isDone = (s: Step) => s === "ready" || s === "given" || s === "skipped";
+
 // Pas commencé : rien de choisi. En cours : au moins un cadeau, pas tous prêts. Prêt : tous prêts ou offerts.
 export function eventStatus(steps: Step[], daysLeft: number): EventStatus {
   if (daysLeft < 0) return "past";
-  if (steps.length && steps.every((s) => s === "ready" || s === "given")) return "ready";
+  if (steps.length && steps.every(isDone)) return "ready";
   if (steps.some((s) => s !== "to_find")) return "progress";
   return "todo";
 }
@@ -157,7 +161,7 @@ async function load(eventId?: string): Promise<Loaded> {
   let query = supabase
     .from("events")
     .select(
-      `id, title, type, date, recurrence, reference_year, status_override, status_override_on, event_persons(persons(id, slug, name)),
+      `id, title, type, date, recurrence, reference_year, status_override, status_override_on, event_persons(skipped_on, persons(id, slug, name)),
        gifts(id, title, status, needs_pickup, pickup_place, to_organize, hidden_by, created_at, gift_recipients(person_id, group_id))`,
     );
   if (eventId) query = query.eq("id", eventId);
@@ -190,16 +194,20 @@ function toAgendaEvent(e: EventRow, date: Date, today: Date, groupsOf: Map<strin
       personIds: g.gift_recipients.flatMap((r) => (r.person_id ? [r.person_id] : [])),
       groupIds: g.gift_recipients.flatMap((r) => (r.group_id ? [r.group_id] : [])),
     }));
+  const iso = date.toISOString().slice(0, 10);
   const persons = e.event_persons
-    .flatMap((ep) => (ep.persons ? [ep.persons] : []))
-    .map((p) => ({ ...p, ...personStep(p.id, groupsOf.get(p.id) ?? [], gifts) }))
+    .flatMap((ep) => (ep.persons ? [{ ...ep.persons, skipped: ep.skipped_on === iso }] : []))
+    .map(({ skipped, ...p }) => {
+      const s = personStep(p.id, groupsOf.get(p.id) ?? [], gifts);
+      // « Pas de cadeau » vaut pour cette occurrence ; un cadeau retenu malgré tout l'emporte.
+      return { ...p, ...(skipped && !s.gift ? { step: "skipped" as const, gift: null } : s) };
+    })
     .sort((a, b) => a.name.localeCompare(b.name, "fr"));
   const auto = eventStatus(
     persons.map((p) => p.step),
     daysLeft,
   );
   // Déplacé à la main (#39) : vaut pour cette occurrence seulement, et jamais pour un événement passé.
-  const iso = date.toISOString().slice(0, 10);
   const status = auto !== "past" && e.status_override && e.status_override_on === iso ? e.status_override : auto;
   return {
     id: e.id,
@@ -207,7 +215,7 @@ function toAgendaEvent(e: EventRow, date: Date, today: Date, groupsOf: Map<strin
     date,
     daysLeft,
     persons,
-    found: persons.filter((p) => p.step === "ready" || p.step === "given").length,
+    found: persons.filter((p) => isDone(p.step)).length,
     status,
     auto,
   };
