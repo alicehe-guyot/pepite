@@ -114,12 +114,20 @@ export function ideasForGroup(ideas: Idea[], groupId: string, memberIds: string[
 }
 
 // Liste à partager (WhatsApp…) : idées pas encore offertes, une section par personne.
+// Mise en forme WhatsApp : *gras* pour les titres, _italique_ pour notes et tailles.
 export function shareText(title: string, sections: { name: string; ideas: Idea[]; sizes?: string | null }[]): string {
-  const line = (i: Idea) =>
-    [`- ${i.title}${i.note ? ` (${i.note.replace(/\s+/g, " ")})` : ""}`, ...[i.url, ...i.links].filter(Boolean).map((l) => `  ${l}`)].join("\n");
-  const blocks = sections
-    .map((s) => ({ ...s, ideas: s.ideas.filter((i) => !i.given) }))
-    .filter((s) => s.ideas.length)
-    .map((s) => `${s.name}${s.sizes ? ` (${s.sizes.replace(/\s+/g, " ").trim()})` : ""}\n${s.ideas.map(line).join("\n")}`);
-  return [title, ...blocks].join("\n\n");
+  const flat = (s: string) => s.replace(/\s+/g, " ").trim();
+  const idea = (i: Idea) =>
+    [`• ${flat(i.title)}`, ...(i.note ? [`   _${flat(i.note)}_`] : []), ...[i.url, ...i.links].filter(Boolean).map((l) => `   ${l}`)].join("\n");
+  // Une idée avec note ou lien prend plusieurs lignes : on aère alors la section.
+  const list = (ideas: Idea[]) =>
+    ideas.map(idea).join(ideas.some((i) => i.note || i.url || i.links.length) ? "\n\n" : "\n");
+  const sizes = (s: string | null | undefined) => (s ? `_Tailles : ${flat(s)}_` : null);
+  const kept = sections.map((s) => ({ ...s, ideas: s.ideas.filter((i) => !i.given) })).filter((s) => s.ideas.length);
+  // Une seule personne : son nom est déjà dans le titre, pas besoin d'en-tête de section.
+  const blocks =
+    sections.length === 1
+      ? kept.map((s) => [sizes(s.sizes), list(s.ideas)].filter(Boolean).join("\n\n"))
+      : kept.map((s) => [`*${flat(s.name)}*`, sizes(s.sizes), list(s.ideas)].filter(Boolean).join("\n"));
+  return [`*${flat(title)}*`, ...blocks, "_Généré par Pépite_"].join("\n\n");
 }
