@@ -29,7 +29,7 @@ function IdeaRow({ idea: i }: { idea: Idea }) {
           </Link>
         )}
         <Link href={`/carnet/idees/${i.id}`} className="flex min-h-[56px] min-w-0 flex-1 flex-col justify-center gap-0.5 py-2.5 pl-3">
-          <span className="text-[16px] font-semibold">
+          <span className="text-[16px] font-semibold [overflow-wrap:anywhere]">
             {i.secret && (
               <span role="img" aria-label="Secret" className="mr-1.5 inline-block align-[-1px] text-accent">
                 <Lock />

@@ -41,12 +41,12 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   const shown = event.persons.filter(filter.keep);
   const s = STATUS[event.status];
   const columns = !single && vue === "colonnes";
-  const flow = (p: EventPerson, draggable = false) => {
+  const flow = (p: EventPerson, inColumn = false) => {
     const myGroups = groups.filter((g) => g.members.some((m) => m.id === p.id)).map((g) => g.id);
     const candidates = ideasFor(ideas, p.id, myGroups)
       .filter((i) => !i.given)
       .map((i) => ({ id: i.id, title: i.title, note: i.note }));
-    return <PersonFlow key={p.id} eventId={event.id} person={p} candidates={candidates} occurrence={event.date.toISOString().slice(0, 10)} defaultOpen={single} draggable={draggable} />;
+    return <PersonFlow key={p.id} eventId={event.id} person={p} candidates={candidates} occurrence={event.date.toISOString().slice(0, 10)} defaultOpen={single} inColumn={inColumn} />;
   };
   const tab = (active: boolean) =>
     `flex h-11 flex-1 items-center justify-center rounded-xl text-[15px] font-semibold ${active ? "bg-bg text-accent shadow-sm" : "text-muted"}`;
@@ -120,7 +120,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
               ))}
             </ul>
           )}
-          <ul className="grid gap-2 md:grid-cols-2">{shown.map((p) => flow(p))}</ul>
+          <ul className="flex flex-col gap-2 md:max-w-2xl">{shown.map((p) => flow(p))}</ul>
       </div>
 
       <AddPerson eventId={event.id} suggestions={suggestions} />
