@@ -5,6 +5,7 @@ import type { GivenGift } from "@/lib/gifts";
 import { Empty } from "@/components/Empty";
 import { deleteGift, rateGift, setGiftCategories, setGiftDate } from "./actions";
 import { RATING_LABEL, RatingPicker } from "./RatingPicker";
+import { Organize } from "../../agenda/Organize";
 
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -35,6 +36,7 @@ function GiftRow({ gift, showRecipients, categories }: { gift: GivenGift; showRe
           </span>
           {details && <span className="truncate text-[14px] text-muted">{details}</span>}
           {gift.comment && <span className="line-clamp-2 text-[14px]">{gift.comment}</span>}
+          {gift.toOrganize !== null && <span className="w-fit rounded-full bg-bg px-2 py-0.5 text-[12px] font-semibold">À organiser</span>}
         </button>
         <button
           type="button"
@@ -82,6 +84,10 @@ function GiftRow({ gift, showRecipients, categories }: { gift: GivenGift; showRe
               })}
             </div>
           )}
+          {/* Une soirée, une expérience offerte : il reste parfois à l'organiser ensuite. */}
+          <div className="flex flex-col rounded-2xl bg-bg p-1.5">
+            <Organize giftId={gift.id} what={gift.toOrganize} />
+          </div>
           <RatingPicker
             initial={gift.rating}
             comment={gift.comment}
