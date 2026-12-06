@@ -563,6 +563,7 @@ Instinct n'a **pas besoin d'écrire** dans Pépite en V1 : le raccourci de parta
 | 2026-12-06 | Message de partage WhatsApp mis en forme : titre et prénoms en gras, une puce par idée, note en italique et liens en dessous, tailles en italique, pas d'en-tête de section quand il n'y a qu'une personne, et « Généré par Pépite » en signature | Demande d'Alice : le message était peu lisible |
 | 2026-12-06 | Fiche événement à plusieurs : vue « Colonnes » (À trouver, Choisi, Acheté, Prêt, Offert), une carte par personne, sur ordinateur seulement. L'iPhone garde la liste et ses filtres | Demande d'Alice : un kanban par étape, « que sur ordi » |
 | 2026-12-06 | « À organiser » sur un cadeau : un rappel en texte libre (caler la date d'une soirée…) indépendant du parcours, posé depuis la fiche événement à n'importe quelle étape. Il reste en tête de l'Agenda, même après l'événement, jusqu'à « Fait ». Le statut `to_plan` reste inutilisé | Demande d'Alice : prête pour l'anniversaire avec une carte, mais ne pas oublier d'organiser la soirée ensuite |
+| 2026-12-06 | Brief aéré : une rubrique par paragraphe (occasion, budget et tailles ; Portrait ; A marché ; Pas marché ; Déjà en tête ; Mes principes ; consigne), une info par ligne avec un tiret | Demande d'Alice : le brief était trop compact pour être relu et retouché avant de le coller dans ChatGPT ou Instinct |
 
 ---
 
