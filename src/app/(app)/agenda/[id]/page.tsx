@@ -8,6 +8,7 @@ import { listPersons } from "@/lib/persons";
 import { STATUS } from "../ui";
 import { StatusSelect } from "../StatusSelect";
 import { AddPerson } from "./AddPerson";
+import { DropColumn } from "./DropColumn";
 import { PersonFlow } from "./PersonFlow";
 
 const date = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -21,7 +22,7 @@ const FILTERS: { key: string; label: string; keep: (p: EventPerson) => boolean }
   { key: "prets", label: "Prêts", keep: (p) => p.step === "ready" || p.step === "given" },
 ];
 
-// Vue Colonnes : une colonne par étape, pour voir d'un coup où en est chacun.
+// Vue Colonnes : une colonne par étape, pour voir d'un coup où en est chacun. On y glisse les cartes.
 const COLUMNS: Step[] = ["to_find", "chosen", "ordered", "ready", "given"];
 const COLUMN_BG: Record<Step, string> = { to_find: "bg-todo", chosen: "bg-progress", ordered: "bg-progress", ready: "bg-ready", given: "bg-ready" };
 
@@ -39,12 +40,12 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   const shown = event.persons.filter(filter.keep);
   const s = STATUS[event.status];
   const columns = !single && vue === "colonnes";
-  const flow = (p: EventPerson) => {
+  const flow = (p: EventPerson, draggable = false) => {
     const myGroups = groups.filter((g) => g.members.some((m) => m.id === p.id)).map((g) => g.id);
     const candidates = ideasFor(ideas, p.id, myGroups)
       .filter((i) => !i.given)
       .map((i) => ({ id: i.id, title: i.title, note: i.note }));
-    return <PersonFlow key={p.id} eventId={event.id} person={p} candidates={candidates} defaultOpen={single} />;
+    return <PersonFlow key={p.id} eventId={event.id} person={p} candidates={candidates} defaultOpen={single} draggable={draggable} />;
   };
   const tab = (active: boolean) =>
     `flex h-11 flex-1 items-center justify-center rounded-xl text-[15px] font-semibold ${active ? "bg-bg text-accent shadow-sm" : "text-muted"}`;
@@ -86,16 +87,16 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           {COLUMNS.map((step) => {
             const list = event.persons.filter((p) => p.step === step);
             return (
-              <section key={step} className="flex flex-col gap-2">
+              <DropColumn key={step} step={step}>
                 <h2 className="text-[15px] font-bold">
                   {STEP_LABEL[step]} <span className="font-semibold text-muted">{list.length}</span>
                 </h2>
                 {list.length ? (
-                  <ul className="flex flex-col gap-2">{list.map(flow)}</ul>
+                  <ul className="flex flex-col gap-2">{list.map((p) => flow(p, true))}</ul>
                 ) : (
                   <p className={`rounded-2xl px-3 py-3 text-[14px] text-muted ${COLUMN_BG[step]}`}>Aucun</p>
                 )}
-              </section>
+              </DropColumn>
             );
           })}
         </div>
@@ -118,7 +119,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
               ))}
             </ul>
           )}
-          <ul className="grid gap-2 md:grid-cols-2">{shown.map(flow)}</ul>
+          <ul className="grid gap-2 md:grid-cols-2">{shown.map((p) => flow(p))}</ul>
       </div>
 
       <AddPerson eventId={event.id} suggestions={suggestions} />

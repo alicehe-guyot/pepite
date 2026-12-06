@@ -107,6 +107,17 @@ export async function dropGift(giftId: string): Promise<void> {
   refresh();
 }
 
+// Vue Colonnes : glisser un cadeau vers une étape, quitte à en sauter (prêt sans passer par acheté).
+// Vers Offert : comme le bouton, sans note (« À noter »). En revenant d'Offert, la date est effacée.
+export async function moveGift(giftId: string, to: "chosen" | "ordered" | "ready" | "given"): Promise<string | null> {
+  if (to === "given") return giveGift(giftId, null);
+  const supabase = await createClient();
+  const { error } = await supabase.from("gifts").update({ status: to, given_on: null }).eq("id", giftId);
+  if (error) return "Déplacement impossible";
+  refresh();
+  return null;
+}
+
 // Déplace un événement vers un statut, pour cette occurrence (null : revenir au calcul automatique).
 export async function setEventStatus(eventId: string, occurrence: string, status: "todo" | "progress" | "ready" | null): Promise<void> {
   const supabase = await createClient();
