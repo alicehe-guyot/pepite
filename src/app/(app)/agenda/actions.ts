@@ -63,6 +63,15 @@ export async function setGiftStep(giftId: string, status: "chosen" | "ordered" |
   return null;
 }
 
+// « À organiser » : ce qu'il reste à faire après (caler une date…). null : c'est fait.
+export async function setToOrganize(giftId: string, what: string | null): Promise<string | null> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("gifts").update({ to_organize: what === null ? null : what.trim() }).eq("id", giftId);
+  if (error) return "Enregistrement impossible";
+  refresh();
+  return null;
+}
+
 // Offert : date du jour et note (facultative, sinon « À noter »).
 export async function giveGift(giftId: string, rating: "wow" | "worked" | "miss" | null, comment = ""): Promise<string | null> {
   const supabase = await createClient();

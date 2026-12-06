@@ -29,6 +29,7 @@ export type EventGift = {
   status: GiftStatus;
   needsPickup: boolean;
   pickupPlace: string | null;
+  toOrganize: string | null; // null : rien à organiser ensuite
   secret: boolean; // caché par moi à l'autre compte
   createdAt: Date;
   personIds: string[];
@@ -64,6 +65,7 @@ type EventRow = {
     status: GiftStatus;
     needs_pickup: boolean;
     pickup_place: string | null;
+    to_organize: string | null;
     hidden_by: string | null;
     created_at: string;
     gift_recipients: { person_id: string | null; group_id: string | null }[];
@@ -156,7 +158,7 @@ async function load(eventId?: string): Promise<Loaded> {
     .from("events")
     .select(
       `id, title, type, date, recurrence, reference_year, status_override, status_override_on, event_persons(persons(id, slug, name)),
-       gifts(id, title, status, needs_pickup, pickup_place, hidden_by, created_at, gift_recipients(person_id, group_id))`,
+       gifts(id, title, status, needs_pickup, pickup_place, to_organize, hidden_by, created_at, gift_recipients(person_id, group_id))`,
     );
   if (eventId) query = query.eq("id", eventId);
   const [{ data, error }, { data: members, error: mError }] = await Promise.all([
@@ -182,6 +184,7 @@ function toAgendaEvent(e: EventRow, date: Date, today: Date, groupsOf: Map<strin
       status: g.status,
       needsPickup: g.needs_pickup,
       pickupPlace: g.pickup_place,
+      toOrganize: g.to_organize,
       secret: g.hidden_by !== null,
       createdAt: new Date(g.created_at),
       personIds: g.gift_recipients.flatMap((r) => (r.person_id ? [r.person_id] : [])),
@@ -238,4 +241,34 @@ export async function getEvent(id: string): Promise<AgendaEvent | null> {
   const e = events[0];
   if (!e) return null;
   return toAgendaEvent(e, nextOccurrence(e, today), today, groupsOf);
+}
+
+// « À organiser » : cadeaux dont il reste quelque chose à faire, même une fois l'événement passé.
+export type ToOrganize = { id: string; title: string; what: string; event: string | null; recipients: string[] };
+
+export async function listToOrganize(): Promise<ToOrganize[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("gifts")
+    .select("id, title, to_organize, event_label, events(title), gift_recipients(persons(name), groups(name))")
+    .not("to_organize", "is", null)
+    .order("created_at")
+    .returns<
+      {
+        id: string;
+        title: string;
+        to_organize: string;
+        event_label: string | null;
+        events: { title: string } | null;
+        gift_recipients: { persons: { name: string } | null; groups: { name: string } | null }[];
+      }[]
+    >();
+  if (error) throw error;
+  return (data ?? []).map((g) => ({
+    id: g.id,
+    title: g.title,
+    what: g.to_organize,
+    event: g.events?.title ?? g.event_label,
+    recipients: g.gift_recipients.flatMap((r) => (r.persons ? [r.persons.name] : r.groups ? [r.groups.name] : [])),
+  }));
 }
