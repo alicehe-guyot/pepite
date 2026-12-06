@@ -59,3 +59,23 @@ export function Organize({ giftId, what }: { giftId: string; what: string | null
     </button>
   );
 }
+
+// Agenda : rappel en une ligne, avec « Fait » pour l'enlever.
+export function OrganizeDone({ giftId, label }: { giftId: string; label: string }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => start(async () => setError(await setToOrganize(giftId, null)))}
+        aria-label={`${label} : fait`}
+        className="h-11 shrink-0 px-3 text-[15px] font-semibold text-accent disabled:opacity-60"
+      >
+        Fait
+      </button>
+      {error && <span className="text-[13px] font-semibold text-accent">{error}</span>}
+    </>
+  );
+}

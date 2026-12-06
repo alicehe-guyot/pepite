@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/PageTitle";
 import { eventsBetween, getAgenda, getStatusBoard, listToOrganize, parisToday, type AgendaEvent } from "@/lib/agenda";
-import { Organize } from "./Organize";
+import { OrganizeDone } from "./Organize";
 import { Dot, EventRow, Legend, ORDER, STATUS, ViewTabs } from "./ui";
 import { StatusSelect } from "./StatusSelect";
 
@@ -135,23 +135,24 @@ async function StatusView() {
   );
 }
 
-// Cadeaux offerts ou prêts dont il reste quelque chose à faire (caler la date d'une soirée…).
+// Cadeaux prêts ou offerts dont il reste quelque chose à faire (caler la date d'une soirée…).
+// Discret, sous le calendrier : une ligne par cadeau (retour d'Alice : trop grand en haut).
 async function ToOrganize() {
   const gifts = await listToOrganize();
   if (!gifts.length) return null;
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex flex-col gap-1.5 md:max-w-xl">
       <h2 className="text-[15px] font-bold">
         À organiser <span className="font-semibold text-muted">{gifts.length}</span>
       </h2>
-      <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="flex flex-col gap-1.5">
         {gifts.map((g) => (
-          <li key={g.id} className="flex flex-col gap-2 rounded-2xl bg-progress p-3">
-            <p className="flex flex-col">
-              <span className="text-[16px] font-semibold">{g.title}</span>
-              <span className="text-[14px] text-muted">{[g.recipients.join(", "), g.event].filter(Boolean).join(", ")}</span>
-            </p>
-            <Organize giftId={g.id} what={g.what} />
+          <li key={g.id} className="flex items-center gap-2 rounded-xl bg-surface py-1 pl-3">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[15px] font-semibold">{g.title}</span>
+              <span className="truncate text-[13px] text-muted">{[g.what, g.recipients.join(", "), g.event].filter(Boolean).join(", ")}</span>
+            </span>
+            <OrganizeDone giftId={g.id} label={g.title} />
           </li>
         ))}
       </ul>
@@ -166,7 +167,6 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   return (
     <div className="flex flex-col gap-4">
       <PageTitle>Agenda</PageTitle>
-      <ToOrganize />
       <ViewTabs view={view} />
       {view === "mois" ? (
         <MonthView month={mois} />
@@ -175,6 +175,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
       ) : (
         <EventList events={await getAgenda()} empty="Rien de prévu" />
       )}
+      <ToOrganize />
     </div>
   );
 }
