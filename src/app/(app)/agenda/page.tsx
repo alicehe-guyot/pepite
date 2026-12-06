@@ -33,7 +33,7 @@ async function UpcomingView() {
             {later.map((e) => (
               <li key={`${e.id}-${e.date.toISOString()}`}>
                 <Link href={`/agenda/${e.id}`} className="flex min-h-11 items-center gap-3 text-[15px]">
-                  <span className="w-14 shrink-0 font-semibold tabular-nums text-muted">{laterDate.format(e.date).replace(".", "")}</span>
+                  <span className="w-16 shrink-0 whitespace-nowrap font-semibold tabular-nums text-muted">{laterDate.format(e.date).replace(".", "")}</span>
                   <Dot status={e.status} />
                   <span className="truncate">{e.title}</span>
                 </Link>
