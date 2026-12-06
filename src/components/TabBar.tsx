@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GiftMark } from "./Logo";
+import { BookIcon, CalendarIcon } from "./TabIcons";
 
 // 3 onglets, jamais plus (docs/SPEC.md §3).
 // iPhone : barre en bas. Ordinateur (md+) : colonne à gauche, mêmes 3 entrées.
@@ -24,10 +25,7 @@ export function TabBar() {
         Pépite
       </span>
       <Link href="/agenda" className={`${tab(path.startsWith("/agenda"))} md:order-2`}>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="3.5" y="5" width="17" height="15" rx="3" />
-          <path d="M3.5 10h17M8 3v4M16 3v4" />
-        </svg>
+        <CalendarIcon />
         Agenda
       </Link>
       <Link
@@ -41,10 +39,7 @@ export function TabBar() {
         <span className="hidden md:inline">Nouvelle idée</span>
       </Link>
       <Link href="/carnet" className={`${tab(path.startsWith("/carnet"))} md:order-3`}>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z" />
-          <path d="M5 17a3 3 0 0 1 3-3h11" />
-        </svg>
+        <BookIcon />
         Carnet
       </Link>
     </nav>

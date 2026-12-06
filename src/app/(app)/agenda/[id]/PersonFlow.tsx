@@ -25,14 +25,14 @@ export function PersonFlow({
   person,
   candidates,
   defaultOpen,
-  draggable = false,
+  inColumn = false,
 }: {
   eventId: string;
   occurrence: string; // date de l'occurrence affichée (AAAA-MM-JJ), pour « Pas de cadeau »
   person: { id: string; slug: string; name: string; step: Step; gift: EventGift | null };
   candidates: Candidate[];
   defaultOpen: boolean;
-  draggable?: boolean; // vue Colonnes : la carte se glisse vers une autre étape
+  inColumn?: boolean; // vue Colonnes : carte resserrée (l'étape est le titre de la colonne), qu'on glisse
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [pending, start] = useTransition();
@@ -46,23 +46,23 @@ export function PersonFlow({
 
   return (
     <li
-      draggable={draggable && gift !== null}
+      draggable={inColumn && gift !== null}
       onDragStart={(e) => {
         if (!gift) return;
         e.dataTransfer.setData("application/x-pepite-gift", JSON.stringify({ id: gift.id, from: step }));
         e.dataTransfer.effectAllowed = "move";
       }}
-      className={`flex flex-col rounded-2xl ${BG[step]} ${draggable && gift ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`flex flex-col rounded-2xl ${BG[step]} ${inColumn && gift ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
       <div className="flex items-center">
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-left">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={`flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-left ${inColumn ? "pr-3" : ""}`}>
           <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${DOT[step]}`} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-[16px] font-semibold">{person.name}</span>
-              <span className="shrink-0 text-[13px] font-semibold">{LABEL[step]}</span>
+              <span className={`${inColumn ? "[overflow-wrap:anywhere]" : "truncate"} text-[16px] font-semibold`}>{person.name}</span>
+              {!inColumn && <span className="shrink-0 text-[13px] font-semibold">{LABEL[step]}</span>}
             </span>
-            <span className="truncate text-[14px] text-muted">
+            <span className={`${inColumn ? "line-clamp-2" : "truncate"} text-[14px] text-muted`}>
               {gift?.secret && (
                 <span role="img" aria-label="Secret" className="mr-1 inline-block align-[-1px] text-accent">
                   <Lock size={13} />
@@ -73,6 +73,7 @@ export function PersonFlow({
             </span>
           </span>
         </button>
+        {!inColumn && (
         <form action={removePerson.bind(null, eventId, person.id)}>
           <button type="submit" aria-label={`Retirer ${person.name} de l'événement`} className="flex h-14 w-11 items-center justify-center text-muted">
             <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -80,6 +81,7 @@ export function PersonFlow({
             </svg>
           </button>
         </form>
+        )}
       </div>
 
       {open && (

@@ -183,7 +183,7 @@ export default async function CarnetPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle>Carnet</PageTitle>
+      <PageTitle icon="carnet">Carnet</PageTitle>
       <Tabs view={view} />
       {view === "idees" ? <Ideas filters={filters} /> : view === "offerts" ? <Gifts filters={filters} /> : <Persons active={active} />}
     </div>

@@ -568,6 +568,7 @@ Instinct n'a **pas besoin d'écrire** dans Pépite en V1 : le raccourci de parta
 | 2026-12-06 | « À organiser » se pose aussi depuis un cadeau déjà offert (Carnet > Offerts et « Déjà offert » sur la fiche), pour les cadeaux d'événements passés | Demande d'Alice : le cadeau Ceramicafé de May, déjà offert, n'était plus atteignable depuis l'Agenda |
 | 2026-12-06 | Fiche d'un événement annuel passé depuis moins d'un mois : elle reste sur l'occurrence passée (au lieu de sauter à l'an prochain), pour retenir un cadeau ou le passer à Offert après coup | Bug signalé par Alice : « Retenir » Céramicafé sur l'anniversaire de May (28 nov.) ne faisait rien, le cadeau partait sur l'occurrence 2027 qui l'ignorait |
 | 2026-12-06 | Étape « Pas de cadeau » pour une personne dans un événement, pour cette occurrence seulement (l'an prochain, elle repart à « À trouver »). Elle compte comme prête dans l'avancement et le statut de l'événement ; un cadeau retenu malgré tout l'emporte ; « Annuler » revient à « À trouver » | Demande d'Alice : pouvoir décider de ne pas offrir de cadeau (Andrea) |
+| 2026-12-06 | Retours visuels : titre d'onglet avec l'icône du menu (calendrier, carnet) ; vue Prochains suivie de « Plus tard » (6 événements suivants, une ligne chacun) ; liste d'un événement sur une colonne ; cartes resserrées dans la vue Colonnes (sans étape ni croix, texte sur deux lignes) ; titres d'idée longs coupés | Retours en vrac d'Alice du 6 déc. |
 
 ---
 

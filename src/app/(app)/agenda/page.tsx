@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/PageTitle";
-import { eventsBetween, getAgenda, getStatusBoard, listToOrganize, parisToday, type AgendaEvent } from "@/lib/agenda";
+import { eventsBetween, getAgenda, getLater, getStatusBoard, listToOrganize, parisToday, type AgendaEvent } from "@/lib/agenda";
 import { OrganizeDone } from "./Organize";
 import { Dot, EventRow, Legend, ORDER, STATUS, ViewTabs } from "./ui";
 import { StatusSelect } from "./StatusSelect";
@@ -16,6 +16,34 @@ function EventList({ events, empty }: { events: AgendaEvent[]; empty: string }) 
         <EventRow key={`${e.id}-${e.date.toISOString()}`} event={e} />
       ))}
     </ul>
+  );
+}
+
+// Vue Prochains : les 90 jours qui viennent, puis les suivants en une ligne chacun
+// (retour d'Alice : vue vide sur ordinateur quand il y a peu d'événements proches).
+const laterDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
+async function UpcomingView() {
+  const [events, later] = await Promise.all([getAgenda(), getLater()]);
+  return (
+    <>
+      <EventList events={events} empty="Rien dans les 3 prochains mois" />
+      {later.length > 0 && (
+        <section className="flex flex-col gap-1 md:max-w-xl">
+          <h2 className="text-[15px] font-bold">Plus tard</h2>
+          <ul className="flex flex-col">
+            {later.map((e) => (
+              <li key={`${e.id}-${e.date.toISOString()}`}>
+                <Link href={`/agenda/${e.id}`} className="flex min-h-11 items-center gap-3 text-[15px]">
+                  <span className="w-14 shrink-0 font-semibold tabular-nums text-muted">{laterDate.format(e.date).replace(".", "")}</span>
+                  <Dot status={e.status} />
+                  <span className="truncate">{e.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -166,14 +194,14 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle>Agenda</PageTitle>
+      <PageTitle icon="agenda">Agenda</PageTitle>
       <ViewTabs view={view} />
       {view === "mois" ? (
         <MonthView month={mois} />
       ) : view === "statut" ? (
         <StatusView />
       ) : (
-        <EventList events={await getAgenda()} empty="Rien de prévu" />
+        <UpcomingView />
       )}
       <ToOrganize />
     </div>

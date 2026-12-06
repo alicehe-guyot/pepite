@@ -236,6 +236,13 @@ export async function getAgenda(): Promise<AgendaEvent[]> {
   return eventsBetween(today, new Date(today.getTime() + HORIZON_DAYS * DAY));
 }
 
+// Vue Prochains, « Plus tard » : les quelques événements suivants, au-delà des 90 jours.
+export async function getLater(limit = 6): Promise<AgendaEvent[]> {
+  const today = parisToday();
+  const events = await eventsBetween(new Date(today.getTime() + (HORIZON_DAYS + 1) * DAY), new Date(today.getTime() + 365 * DAY));
+  return events.slice(0, limit);
+}
+
 // Vue Statut : du mois passé au mois à venir.
 export async function getStatusBoard(): Promise<AgendaEvent[]> {
   const today = parisToday();
