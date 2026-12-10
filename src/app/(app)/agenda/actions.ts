@@ -35,8 +35,8 @@ export async function chooseIdea(eventId: string, ideaId: string): Promise<strin
   return null;
 }
 
-// Retenir un cadeau qui n'était pas dans les idées.
-export async function chooseNew(eventId: string, personId: string, _prev: string | null, formData: FormData): Promise<string | null> {
+// Une idée reste dans le Carnet tant qu'elle n'est pas retenue explicitement.
+export async function createForPerson(eventId: string, personId: string, _prev: string | null, formData: FormData): Promise<string | null> {
   const title = String(formData.get("title") ?? "").trim();
   if (!title) return "Quoi ?";
   const supabase = await createClient();
@@ -45,25 +45,60 @@ export async function chooseNew(eventId: string, personId: string, _prev: string
   if (!uid) return "Session expirée";
   const id = crypto.randomUUID();
   const hidden_by = formData.get("secret") ? uid : null;
-  const { error } = await supabase.from("gifts").insert({ id, title, event_id: eventId, status: "chosen", hidden_by });
-  if (error) return "Enregistrement impossible";
-  const { error: e } = await supabase.from("gift_recipients").insert({ gift_id: id, person_id: personId });
-  if (e) return "Destinataire non enregistré";
+  const retain = formData.get("intent") === "retain";
+
+  if (retain) {
+    const { error } = await supabase.from("gifts").insert({ id, title, event_id: eventId, status: "chosen", hidden_by });
+    if (error) return "Enregistrement impossible";
+    const { error: recipientError } = await supabase.from("gift_recipients").insert({ gift_id: id, person_id: personId });
+    if (recipientError) {
+      await supabase.from("gifts").delete().eq("id", id);
+      return "Destinataire non enregistré";
+    }
+  } else {
+    const { error } = await supabase.from("ideas").insert({ id, title, source: "manual", status: "sorted", hidden_by });
+    if (error) return "Enregistrement impossible";
+    const { error: recipientError } = await supabase.from("idea_recipients").insert({ idea_id: id, person_id: personId });
+    if (recipientError) {
+      await supabase.from("ideas").delete().eq("id", id);
+      return "Destinataire non enregistré";
+    }
+  }
   refresh();
   return null;
 }
 
-// Étape suivante : acheté (avec « à récupérer » éventuel), puis prêt.
-export async function setGiftStep(giftId: string, status: "chosen" | "ordered" | "ready", pickup?: string): Promise<string | null> {
+function parsePrice(value: string) {
+  const amount = value.trim().replace(",", ".");
+  if (!amount) return null;
+  if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(amount)) return undefined;
+  return Number(amount);
+}
+
+export async function setGiftPrice(giftId: string, value: string): Promise<string | null> {
+  const price = parsePrice(value);
+  if (price === undefined) return "Saisis un montant en euros avec deux décimales au maximum.";
   const supabase = await createClient();
-  const fields = status === "ordered" ? { status, needs_pickup: Boolean(pickup), pickup_place: pickup || null } : { status };
+  const { error } = await supabase.from("gifts").update({ price_paid: price }).eq("id", giftId);
+  if (error) return "Prix non enregistré";
+  refresh();
+  return null;
+}
+
+// Étape suivante : acheté (avec lieu et prix optionnels), puis prêt.
+export async function setGiftStep(giftId: string, status: "ordered" | "ready", pickup?: string, value?: string): Promise<string | null> {
+  const price = value === undefined ? undefined : parsePrice(value);
+  if (value !== undefined && price === undefined) return "Saisis un montant en euros avec deux décimales au maximum.";
+  const supabase = await createClient();
+  const fields = status === "ordered"
+    ? { status, needs_pickup: Boolean(pickup), pickup_place: pickup || null, ...(price !== undefined && { price_paid: price }) }
+    : { status };
   const { error } = await supabase.from("gifts").update(fields).eq("id", giftId);
   if (error) return "Enregistrement impossible";
   refresh();
   return null;
 }
 
-// « À organiser » : ce qu'il reste à faire après (caler une date…). null : c'est fait.
 export async function setToOrganize(giftId: string, what: string | null): Promise<string | null> {
   const supabase = await createClient();
   const { error } = await supabase.from("gifts").update({ to_organize: what === null ? null : what.trim() }).eq("id", giftId);
@@ -112,7 +147,7 @@ export async function dropGift(giftId: string): Promise<void> {
 export async function moveGift(giftId: string, to: "chosen" | "ordered" | "ready" | "given"): Promise<string | null> {
   if (to === "given") return giveGift(giftId, null);
   const supabase = await createClient();
-  const { error } = await supabase.from("gifts").update({ status: to, given_on: null }).eq("id", giftId);
+  const { error } = await supabase.from("gifts").update({ status: to, given_on: null, ...(to === "chosen" && { needs_pickup: false, pickup_place: null }) }).eq("id", giftId);
   if (error) return "Déplacement impossible";
   refresh();
   return null;

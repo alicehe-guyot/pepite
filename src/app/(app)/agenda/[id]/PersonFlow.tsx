@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import type { EventGift, Step } from "@/lib/agenda";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { Lock } from "@/components/Lock";
 import { RatingPicker } from "../../carnet/offerts/RatingPicker";
 import { Organize } from "../Organize";
-import { chooseIdea, chooseNew, dropGift, giveGift, removePerson, setGiftSecret, setGiftStep, setSkipped } from "../actions";
+import { chooseIdea, createForPerson, dropGift, giveGift, moveGift, removePerson, setGiftPrice, setGiftSecret, setGiftStep, setSkipped } from "../actions";
 
 const LABEL: Record<Step, string> = { to_find: "À trouver", chosen: "Choisi", ordered: "Acheté", ready: "Prêt", given: "Offert", skipped: "Pas de cadeau" };
 const BG: Record<Step, string> = { to_find: "bg-todo", chosen: "bg-progress", ordered: "bg-progress", ready: "bg-ready", given: "bg-ready", skipped: "bg-past" };
 const DOT: Record<Step, string> = { to_find: "bg-todo-dot", chosen: "bg-progress-dot", ordered: "bg-progress-dot", ready: "bg-ready-dot", given: "bg-ready-dot", skipped: "bg-past-dot" };
+const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const STEPS: Step[] = ["chosen", "ordered", "ready", "given"];
 
 const primary = "h-11 rounded-xl bg-accent px-4 text-[15px] font-semibold text-white disabled:opacity-60";
@@ -40,7 +42,8 @@ export function PersonFlow({
   const [buying, setBuying] = useState(false);
   const [giving, setGiving] = useState(false);
   const [pickup, setPickup] = useState("");
-  const [newMessage, newAction, newPending] = useActionState(chooseNew.bind(null, eventId, person.id), null);
+  const [price, setPrice] = useState("");
+  const [newMessage, newAction, newPending] = useActionState(createForPerson.bind(null, eventId, person.id), null);
   const run = (fn: () => Promise<string | null | void>) => start(async () => setError((await fn()) ?? null));
   const { step, gift } = person;
 
@@ -68,7 +71,7 @@ export function PersonFlow({
                   <Lock size={13} />
                 </span>
               )}
-              {gift ? gift.title : candidates.length ? `${candidates.length} ${candidates.length > 1 ? "idées" : "idée"}` : "Aucune idée"}
+              {gift ? [gift.title, gift.pricePaid == null ? null : euros.format(gift.pricePaid)].filter(Boolean).join(" · ") : candidates.length ? `${candidates.length} ${candidates.length > 1 ? "idées" : "idée"}` : "Aucune idée"}
               {gift?.toOrganize != null && <span className="ml-2 rounded-full bg-bg px-2 py-0.5 text-[12px] font-semibold text-ink">À organiser</span>}
             </span>
           </span>
@@ -108,6 +111,15 @@ export function PersonFlow({
                 )}
               </div>
               {step === "ordered" && gift.needsPickup && <p className="text-[14px]">À récupérer{gift.pickupPlace ? ` : ${gift.pickupPlace}` : ""}</p>}
+              {!buying && (
+                <form action={async (data) => setError(await setGiftPrice(gift.id, String(data.get("price") ?? "")))} className="flex flex-wrap items-end gap-2">
+                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-[14px]">
+                    Prix payé (€)
+                    <input key={gift.pricePaid} name="price" inputMode="decimal" pattern="[0-9]{1,8}([.,][0-9]{1,2})?" defaultValue={gift.pricePaid == null ? "" : String(gift.pricePaid).replace(".", ",")} className="h-11 min-w-0 rounded-xl bg-surface px-3 text-[16px] outline-accent" />
+                  </label>
+                  <button type="submit" className={quiet}>Enregistrer</button>
+                </form>
+              )}
               <Organize giftId={gift.id} what={gift.toOrganize} />
 
               {step === "chosen" &&
@@ -120,15 +132,28 @@ export function PersonFlow({
                       aria-label="Lieu de retrait"
                       className="h-11 rounded-xl bg-surface px-3 text-[16px] outline-accent placeholder:text-faint"
                     />
-                    <button type="button" disabled={pending} onClick={() => {
-                        setBuying(false);
-                        run(() => setGiftStep(gift.id, "ordered", pickup));
-                      }} className={primary}>
+                    <input
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      inputMode="decimal"
+                      placeholder="Prix payé en € (facultatif)"
+                      aria-label="Prix payé en euros"
+                      className="h-11 rounded-xl bg-surface px-3 text-[16px] outline-accent placeholder:text-faint"
+                    />
+                    <button type="button" disabled={pending} onClick={() => start(async () => {
+                        const message = await setGiftStep(gift.id, "ordered", pickup, price);
+                        setError(message);
+                        if (!message) setBuying(false);
+                      })} className={primary}>
                       Valider l&apos;achat
                     </button>
                   </div>
                 ) : (
-                  <button type="button" onClick={() => setBuying(true)} className={primary}>
+                  <button type="button" onClick={() => {
+                      setPickup("");
+                      setPrice(gift.pricePaid == null ? "" : String(gift.pricePaid).replace(".", ","));
+                      setBuying(true);
+                    }} className={primary}>
                     Acheté
                   </button>
                 ))}
@@ -146,13 +171,22 @@ export function PersonFlow({
                   </button>
                 ))}
               {step !== "given" && (
-                <button type="button" disabled={pending} onClick={() => {
-                    setBuying(false);
-                    setGiving(false);
-                    run(() => dropGift(gift.id));
-                  }} className={`${quiet} self-start`}>
-                  Changer d&apos;avis
-                </button>
+                <details>
+                  <summary className="cursor-pointer py-2 text-[15px] font-semibold text-muted">Changer le statut</summary>
+                  {step === "ready" && (
+                    <button type="button" disabled={pending} className={quiet} onClick={() => {
+                      setGiving(false);
+                      run(() => moveGift(gift.id, "ordered"));
+                    }}>Revenir à Acheté</button>
+                  )}
+                  {step !== "chosen" && (
+                    <button type="button" disabled={pending} className={quiet} onClick={() => {
+                      setGiving(false);
+                      run(() => moveGift(gift.id, "chosen"));
+                    }}>Revenir à Choisi</button>
+                  )}
+                  <ConfirmButton label="Retirer le cadeau" action={() => dropGift(gift.id)} />
+                </details>
               )}
             </>
           ) : step === "skipped" ? (
@@ -184,12 +218,15 @@ export function PersonFlow({
                   name="title"
                   required
                   autoComplete="off"
-                  placeholder="Autre cadeau"
-                  aria-label="Autre cadeau"
+                  placeholder="Nouvelle idée"
+                  aria-label="Nouvelle idée"
                   className="h-11 min-w-0 flex-1 rounded-xl bg-surface px-3 text-[16px] outline-accent placeholder:text-faint"
                 />
                 <button type="submit" disabled={newPending} className={primary}>
-                  Retenir
+                  Ajouter aux idées
+                </button>
+                <button type="submit" name="intent" value="retain" disabled={newPending} className={quiet}>
+                  Retenir pour cet événement
                 </button>
                 <label className="flex h-11 cursor-pointer items-center rounded-full bg-surface px-4 text-[14px] font-semibold text-muted has-checked:bg-accent has-checked:text-white">
                   <input type="checkbox" name="secret" value="1" className="sr-only" />

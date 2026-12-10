@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { deleteIdea } from "./actions";
 
 // Croix de suppression : un premier tap demande confirmation, le second supprime.
-export function DeleteButton({ id, title, back, wide }: { id: string; title?: string; back?: string; wide?: boolean }) {
+export function DeleteButton({ id, title, back, wide, onBeforeDelete }: { id: string; title?: string; back?: string; wide?: boolean; onBeforeDelete?: () => void }) {
   const [armed, setArmed] = useState(false);
   const [pending, start] = useTransition();
 
@@ -16,6 +16,7 @@ export function DeleteButton({ id, title, back, wide }: { id: string; title?: st
 
   function onClick() {
     if (!armed) return setArmed(true);
+    onBeforeDelete?.();
     start(() => deleteIdea(id, back));
   }
 

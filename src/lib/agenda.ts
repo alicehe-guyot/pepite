@@ -30,6 +30,7 @@ export type EventGift = {
   status: GiftStatus;
   needsPickup: boolean;
   pickupPlace: string | null;
+  pricePaid: number | null;
   toOrganize: string | null; // null : rien à organiser ensuite
   secret: boolean; // caché par moi à l'autre compte
   createdAt: Date;
@@ -45,6 +46,7 @@ export type AgendaEvent = {
   date: Date; // occurrence affichée
   daysLeft: number; // négatif si passé
   persons: EventPerson[];
+  gifts: EventGift[];
   found: number; // personnes prêtes (cadeau prêt ou offert), hors « Pas de cadeau »
   counted: number; // personnes à qui on offre (toutes sauf « Pas de cadeau »)
   status: EventStatus;
@@ -67,6 +69,7 @@ type EventRow = {
     status: GiftStatus;
     needs_pickup: boolean;
     pickup_place: string | null;
+    price_paid: number | null;
     to_organize: string | null;
     hidden_by: string | null;
     created_at: string;
@@ -166,7 +169,7 @@ async function load(eventId?: string): Promise<Loaded> {
     .from("events")
     .select(
       `id, title, type, date, recurrence, reference_year, status_override, status_override_on, event_persons(skipped_on, persons(id, slug, name)),
-       gifts(id, title, status, needs_pickup, pickup_place, to_organize, hidden_by, created_at, gift_recipients(person_id, group_id))`,
+       gifts(id, title, status, needs_pickup, pickup_place, price_paid, to_organize, hidden_by, created_at, gift_recipients(person_id, group_id))`,
     );
   if (eventId) query = query.eq("id", eventId);
   const [{ data, error }, { data: members, error: mError }] = await Promise.all([
@@ -182,16 +185,22 @@ async function load(eventId?: string): Promise<Loaded> {
 
 function toAgendaEvent(e: EventRow, date: Date, today: Date, groupsOf: Map<string, string[]>): AgendaEvent {
   const daysLeft = Math.round((date.getTime() - today.getTime()) / DAY);
-  // Un événement annuel garde ses cadeaux d'une année sur l'autre : seuls comptent ceux de l'année écoulée.
-  const since = e.recurrence === "yearly" ? date.getTime() - 330 * DAY : -Infinity;
+  // Chaque cadeau d'un événement annuel appartient à une seule occurrence.
+  const yearly = e.recurrence === "yearly";
+  const since = yearly ? date.getTime() - 330 * DAY : -Infinity;
+  const until = yearly ? dateIn(e, date.getUTCFullYear() + 1).getTime() - 330 * DAY : Infinity;
   const gifts: EventGift[] = e.gifts
-    .filter((g) => new Date(g.created_at).getTime() >= since)
+    .filter((g) => {
+      const created = new Date(g.created_at).getTime();
+      return created >= since && created < until;
+    })
     .map((g) => ({
       id: g.id,
       title: g.title,
       status: g.status,
       needsPickup: g.needs_pickup,
       pickupPlace: g.pickup_place,
+      pricePaid: g.price_paid,
       toOrganize: g.to_organize,
       secret: g.hidden_by !== null,
       createdAt: new Date(g.created_at),
@@ -219,6 +228,7 @@ function toAgendaEvent(e: EventRow, date: Date, today: Date, groupsOf: Map<strin
     date,
     daysLeft,
     persons,
+    gifts,
     found: persons.filter((p) => isDone(p.step)).length,
     counted: persons.filter((p) => p.step !== "skipped").length,
     status,

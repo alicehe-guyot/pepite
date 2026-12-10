@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/BackLink";
-import { getEvent, STEP_LABEL, type EventPerson, type Step } from "@/lib/agenda";
+import { eventsBetween, getEvent, STEP_LABEL, type EventGift, type EventPerson, type Step } from "@/lib/agenda";
 import { listGroups } from "@/lib/groups";
 import { ideasFor, listIdeas } from "@/lib/ideas";
 import { listPersons } from "@/lib/persons";
@@ -12,6 +12,14 @@ import { DropColumn } from "./DropColumn";
 import { PersonFlow } from "./PersonFlow";
 
 const date = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
+const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+
+function summarizeGifts(gifts: EventGift[]) {
+  const priced = gifts.flatMap((gift) => gift.pricePaid == null ? [] : [Math.round(gift.pricePaid * 100)]);
+  const total = priced.reduce((sum, cents) => sum + cents, 0) / 100;
+  return { total, priced: priced.length, missing: gifts.length - priced.length };
+}
 
 // Filtres pour un événement à plusieurs (Noël) : faire les courses d'un coup, voir qui reste.
 const FILTERS: { key: string; label: string; keep: (p: EventPerson) => boolean }[] = [
@@ -33,6 +41,29 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [event, ideas, groups, people] = await Promise.all([getEvent(id), listIdeas(), listGroups(), listPersons()]);
   if (!event) notFound();
+
+  const budget = summarizeGifts(event.gifts);
+  const year = event.date.getUTCFullYear();
+  const yearEvents = await eventsBetween(new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year, 11, 31)));
+  const membersByGroup = new Map(groups.map((group) => [group.id, group.members.map((member) => member.id)]));
+  const personBudget = new Map<string, { total: number; events: Set<string>; missing: number }>();
+  for (const occasion of yearEvents) {
+    for (const gift of occasion.gifts) {
+      const recipients = [...new Set([...gift.personIds, ...gift.groupIds.flatMap((id) => membersByGroup.get(id) ?? [])])];
+      const cents = gift.pricePaid == null ? null : Math.round(gift.pricePaid * 100);
+      for (const [index, personId] of recipients.sort().entries()) {
+        const entry = personBudget.get(personId) ?? { total: 0, events: new Set<string>(), missing: 0 };
+        if (cents == null) {
+          entry.missing++;
+        } else {
+          // Répartit aussi les centimes restants pour conserver le total exact.
+          entry.total += Math.floor(cents / recipients.length) + Number(index < cents % recipients.length);
+          entry.events.add(occasion.id);
+        }
+        personBudget.set(personId, entry);
+      }
+    }
+  }
 
   const inEvent = new Set(event.persons.map((p) => p.id));
   const suggestions = [...people.filter((p) => !inEvent.has(p.id)).map((p) => p.name), ...groups.map((g) => g.name)];
@@ -70,6 +101,34 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         </p>
         <StatusSelect eventId={event.id} occurrence={event.date.toISOString().slice(0, 10)} status={event.status} auto={event.auto} />
       </div>
+
+      {event.gifts.length > 0 && (
+        <section aria-label="Budget" className="flex flex-col gap-2 rounded-2xl bg-surface p-3 text-[15px] md:max-w-2xl">
+          <h2 className="font-bold">Budget de l’événement</h2>
+          {budget.priced > 0 && (
+            <p>{euros.format(budget.total)} renseignés · {euros.format(budget.total / budget.priced)} en moyenne par cadeau renseigné</p>
+          )}
+          {budget.missing > 0 && (
+            <p className="text-muted">{budget.missing} {budget.missing === 1 ? "cadeau sans prix" : "cadeaux sans prix"}</p>
+          )}
+          <details>
+            <summary className="cursor-pointer font-semibold">Par personne en {year}</summary>
+            <p className="my-2 text-muted">Les cadeaux communs sont répartis à parts égales. La moyenne porte sur les événements avec un prix renseigné pour cette personne.</p>
+            <ul className="flex flex-col gap-2">
+              {people.filter((person) => personBudget.has(person.id)).map((person) => {
+                const entry = personBudget.get(person.id)!;
+                return (
+                  <li key={person.id}>
+                    <span className="font-semibold">{person.name}</span>
+                    {entry.events.size > 0 && <> · {euros.format(entry.total / 100)} au total · {euros.format(entry.total / 100 / entry.events.size)} par événement</>}
+                    {entry.missing > 0 && <span className="text-muted"> · {entry.missing} sans prix</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        </section>
+      )}
 
       {!single && event.persons.length > 0 && (
         <nav aria-label="Vues de l'événement" className="hidden max-w-xs gap-1 rounded-2xl bg-surface p-1 lg:flex">
